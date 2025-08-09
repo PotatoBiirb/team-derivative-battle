@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Team Derivative Battle</title>
+</head>
+<body>
+  <h1 id="problem"></h1>
+  
+  <div>
+    <input id="teamName" placeholder="Enter team name">
+    <button onclick="joinTeam()">Join Team</button>
+  </div>
+
+  <div>
+    <select id="targetTeam"></select>
+    <input id="answer" placeholder="Your derivative">
+    <button onclick="attack()">Attack</button>
+  </div>
+
+  <h2>Teams</h2>
+  <ul id="teamList"></ul>
+
+  <h2>Battle Log</h2>
+  <ul id="log"></ul>
+
+  <script src="https://cdn.socket.io/4.4.1/socket.io.min.js"></script>
+  <script>
+    const socket = io();
+    const problemEl = document.getElementById("problem");
+    const teamListEl = document.getElementById("teamList");
+    const targetSelect = document.getElementById("targetTeam");
+    const logEl = document.getElementById("log");
+
+    function joinTeam() {
+      const team = document.getElementById("teamName").value;
+      socket.emit("join", team);
+    }
+
+    socket.on("joined", data => {
+      updateTeams(data.teams);
+    });
+
+    socket.on("problem", f => {
+      problemEl.textContent = "f(x) = " + f;
+    });
+
+    socket.on("updateTeams", teams => {
+      updateTeams(teams);
+    });
+
+    socket.on("attackResult", ({ attacker, target, success }) => {
+      let msg = success 
+        ? `${attacker} hit ${target} for 20 damage!`
+        : `${attacker} missed ${target}!`;
+      let li = document.createElement("li");
+      li.textContent = msg;
+      logEl.appendChild(li);
+    });
+
+    function attack() {
+      const ans = document.getElementById("answer").value;
+      const target = targetSelect.value;
+      socket.emit("attack", { answer: ans, target });
+    }
+
+    function updateTeams(teams) {
+      teamListEl.innerHTML = "";
+      targetSelect.innerHTML = "";
+      for (let [team, info] of Object.entries(teams)) {
+        let li = document.createElement("li");
+        li.textContent = `${team} - HP: ${info.hp}`;
+        teamListEl.appendChild(li);
+
+        if (info.hp > 0) {
+          let option = document.createElement("option");
+          option.value = team;
+          option.textContent = team;
+          targetSelect.appendChild(option);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
+
